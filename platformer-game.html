@@ -630,7 +630,7 @@
                     player.ropeAngularVelocity += swingForce;
                 }
                 
-                const maxAngularVelocity = 0.15;
+                const maxAngularVelocity = 0.08;
                 if (player.ropeAngularVelocity > maxAngularVelocity) {
                     player.ropeAngularVelocity = maxAngularVelocity;
                 } else if (player.ropeAngularVelocity < -maxAngularVelocity) {
@@ -652,9 +652,16 @@
                         const tangentVx = Math.cos(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
                         const tangentVy = -Math.sin(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
                         
-                        player.vx = tangentVx * 8;
-                        player.vy = tangentVy * 8 + JUMP_FORCE * 0.6;
+                        player.vx = tangentVx * 0.8;
+                        player.vy = tangentVy * 0.8 + JUMP_FORCE * 0.5;
                         player.jumpCount = 1;
+                        
+                        const maxJumpSpeed = 12;
+                        const speed = Math.sqrt(player.vx * player.vx + player.vy * player.vy);
+                        if (speed > maxJumpSpeed) {
+                            player.vx = (player.vx / speed) * maxJumpSpeed;
+                            player.vy = (player.vy / speed) * maxJumpSpeed;
+                        }
                     }
                 }
                 
@@ -665,8 +672,15 @@
                     const tangentVx = Math.cos(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
                     const tangentVy = -Math.sin(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
                     
-                    player.vx = tangentVx * 5;
-                    player.vy = tangentVy * 5 + 3;
+                    player.vx = tangentVx * 0.5;
+                    player.vy = tangentVy * 0.5 + 2;
+                    
+                    const maxFallSpeed = 10;
+                    const speed = Math.sqrt(player.vx * player.vx + player.vy * player.vy);
+                    if (speed > maxFallSpeed) {
+                        player.vx = (player.vx / speed) * maxFallSpeed;
+                        player.vy = (player.vy / speed) * maxFallSpeed;
+                    }
                 }
                 
                 keysJustPressed = {};
@@ -747,6 +761,14 @@
             
             if (player.x < 0) player.x = 0;
             if (player.x > levelData.width - player.width) player.x = levelData.width - player.width;
+            
+            const maxGlobalSpeed = 20;
+            if (Math.abs(player.vx) > maxGlobalSpeed) {
+                player.vx = (player.vx > 0 ? 1 : -1) * maxGlobalSpeed;
+            }
+            if (Math.abs(player.vy) > maxGlobalSpeed) {
+                player.vy = (player.vy > 0 ? 1 : -1) * maxGlobalSpeed;
+            }
         }
         
         function checkRopeGrab() {
@@ -787,6 +809,13 @@
                         const tangentY = -Math.sin(player.ropeAngle);
                         const tangentSpeed = player.vx * tangentX + player.vy * tangentY;
                         player.ropeAngularVelocity = tangentSpeed / rope.length;
+                        
+                        const maxGrabAngularVelocity = 0.05;
+                        if (player.ropeAngularVelocity > maxGrabAngularVelocity) {
+                            player.ropeAngularVelocity = maxGrabAngularVelocity;
+                        } else if (player.ropeAngularVelocity < -maxGrabAngularVelocity) {
+                            player.ropeAngularVelocity = -maxGrabAngularVelocity;
+                        }
                         
                         player.jumpCount = 0;
                         break;
