@@ -436,6 +436,7 @@
         let levelData = null;
         let collectedStars = [];
         let particles = [];
+        let currentPlatform = null;
         
         // 初始化游戏
         function init() {
@@ -475,6 +476,7 @@
             player.jumpCount = 0;
             player.invincible = false;
             player.invincibleTimer = 0;
+            currentPlatform = null;
             
             camera.x = 0;
             camera.y = 0;
@@ -614,6 +616,14 @@
                 player.invincibleTimer--;
                 if (player.invincibleTimer <= 0) {
                     player.invincible = false;
+                }
+            }
+            
+            if (currentPlatform) {
+                if (currentPlatform.type === 'horizontal') {
+                    player.x += currentPlatform.speed * currentPlatform.direction;
+                } else if (currentPlatform.type === 'vertical') {
+                    player.y += currentPlatform.speed * currentPlatform.direction;
                 }
             }
             
@@ -864,9 +874,22 @@
             return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
         }
         
-        function handleHorizontalCollisions() {
-            player.onGround = false;
+        function isOnTopOfPlatform(platform) {
+            const playerBottom = player.y + player.height;
+            const playerLeft = player.x;
+            const playerRight = player.x + player.width;
             
+            const platformTop = platform.y;
+            const platformLeft = platform.x;
+            const platformRight = platform.x + platform.width;
+            
+            const verticalAlign = Math.abs(playerBottom - platformTop) < 10;
+            const horizontalOverlap = playerRight > platformLeft && playerLeft < platformRight;
+            
+            return verticalAlign && horizontalOverlap;
+        }
+        
+        function handleHorizontalCollisions() {
             for (const platform of levelData.platforms) {
                 if (rectCollision(player.x, player.y, player.width, player.height,
                                   platform.x, platform.y, platform.width, platform.height)) {
@@ -893,16 +916,26 @@
         }
         
         function handleVerticalCollisions() {
+            let foundOnGround = false;
+            let foundPlatform = null;
+            
             for (const platform of levelData.platforms) {
                 if (rectCollision(player.x, player.y, player.width, player.height,
                                   platform.x, platform.y, platform.width, platform.height)) {
                     if (player.vy > 0) {
                         player.y = platform.y - player.height;
-                        player.onGround = true;
+                        foundOnGround = true;
                         player.jumpCount = 0;
                     } else if (player.vy < 0) {
                         player.y = platform.y + platform.height;
                     }
+                    player.vy = 0;
+                }
+                
+                if (!foundOnGround && isOnTopOfPlatform(platform) && player.vy >= 0) {
+                    player.y = platform.y - player.height;
+                    foundOnGround = true;
+                    player.jumpCount = 0;
                     player.vy = 0;
                 }
             }
@@ -912,18 +945,26 @@
                                   platform.x, platform.y, platform.width, platform.height)) {
                     if (player.vy > 0) {
                         player.y = platform.y - player.height;
-                        player.onGround = true;
+                        foundOnGround = true;
                         player.jumpCount = 0;
-                        
-                        if (platform.type === 'horizontal') {
-                            player.x += platform.speed * platform.direction;
-                        }
+                        foundPlatform = platform;
                     } else if (player.vy < 0) {
                         player.y = platform.y + platform.height;
                     }
                     player.vy = 0;
                 }
+                
+                if (!foundOnGround && isOnTopOfPlatform(platform) && player.vy >= -5) {
+                    player.y = platform.y - player.height;
+                    foundOnGround = true;
+                    player.jumpCount = 0;
+                    player.vy = 0;
+                    foundPlatform = platform;
+                }
             }
+            
+            player.onGround = foundOnGround;
+            currentPlatform = foundPlatform;
         }
         
         function updateMovingPlatforms() {
