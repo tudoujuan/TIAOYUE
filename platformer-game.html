@@ -221,8 +221,8 @@
         const PLAYER_SPEED = 5;
         const JUMP_FORCE = -14;
         const MAX_FALL_SPEED = 15;
-        const ROPE_GRAVITY = 0.03;
-        const ROPE_DAMPING = 0.995;
+        const ROPE_GRAVITY = 0.012;
+        const ROPE_DAMPING = 0.997;
         
         // 游戏状态
         const GameState = {
@@ -619,18 +619,10 @@
                 }
             }
             
-            if (currentPlatform) {
-                if (currentPlatform.type === 'horizontal') {
-                    player.x += currentPlatform.speed * currentPlatform.direction;
-                } else if (currentPlatform.type === 'vertical') {
-                    player.y += currentPlatform.speed * currentPlatform.direction;
-                }
-            }
-            
             if (player.onRope && player.ropeIndex >= 0) {
                 const rope = levelData.ropes[player.ropeIndex];
                 
-                const swingForce = 0.002;
+                const swingForce = 0.004;
                 if (keys['ArrowLeft'] || keys['KeyA']) {
                     player.ropeAngularVelocity -= swingForce;
                 }
@@ -638,7 +630,14 @@
                     player.ropeAngularVelocity += swingForce;
                 }
                 
-                player.ropeAngularVelocity += Math.sin(player.ropeAngle) * ROPE_GRAVITY;
+                const maxAngularVelocity = 0.15;
+                if (player.ropeAngularVelocity > maxAngularVelocity) {
+                    player.ropeAngularVelocity = maxAngularVelocity;
+                } else if (player.ropeAngularVelocity < -maxAngularVelocity) {
+                    player.ropeAngularVelocity = -maxAngularVelocity;
+                }
+                
+                player.ropeAngularVelocity -= Math.sin(player.ropeAngle) * ROPE_GRAVITY;
                 player.ropeAngularVelocity *= ROPE_DAMPING;
                 player.ropeAngle += player.ropeAngularVelocity;
                 
@@ -653,8 +652,8 @@
                         const tangentVx = Math.cos(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
                         const tangentVy = -Math.sin(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
                         
-                        player.vx = tangentVx * 15;
-                        player.vy = tangentVy * 15 + JUMP_FORCE * 0.7;
+                        player.vx = tangentVx * 8;
+                        player.vy = tangentVy * 8 + JUMP_FORCE * 0.6;
                         player.jumpCount = 1;
                     }
                 }
@@ -662,11 +661,24 @@
                 if (keys['ArrowDown'] || keys['KeyS']) {
                     player.onRope = false;
                     player.ropeIndex = -1;
-                    player.vy = 5;
+                    
+                    const tangentVx = Math.cos(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
+                    const tangentVy = -Math.sin(player.ropeAngle) * player.ropeAngularVelocity * rope.length;
+                    
+                    player.vx = tangentVx * 5;
+                    player.vy = tangentVy * 5 + 3;
                 }
                 
                 keysJustPressed = {};
                 return;
+            }
+            
+            if (currentPlatform) {
+                if (currentPlatform.type === 'horizontal') {
+                    player.x += currentPlatform.speed * currentPlatform.direction;
+                } else if (currentPlatform.type === 'vertical') {
+                    player.y += currentPlatform.speed * currentPlatform.direction;
+                }
             }
             
             let moveInput = 0;
@@ -754,13 +766,16 @@
                 if (dist < 60 && (keys['ArrowUp'] || keys['KeyW'])) {
                     player.onRope = true;
                     player.ropeIndex = i;
+                    currentPlatform = null;
                     
                     const dx = player.x + player.width/2 - rope.anchorX;
                     const dy = player.y + player.height/2 - rope.anchorY;
                     player.ropeAngle = Math.atan2(dx, dy);
                     
-                    const speed = Math.sqrt(player.vx * player.vx + player.vy * player.vy);
-                    player.ropeAngularVelocity = (player.vx > 0 ? 1 : -1) * speed * 0.005;
+                    const tangentX = Math.cos(player.ropeAngle);
+                    const tangentY = -Math.sin(player.ropeAngle);
+                    const tangentSpeed = player.vx * tangentX + player.vy * tangentY;
+                    player.ropeAngularVelocity = tangentSpeed / rope.length;
                     
                     player.jumpCount = 0;
                     break;
